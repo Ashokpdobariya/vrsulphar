@@ -20,7 +20,8 @@ export default function PublicProducts() {
       {items === null ? <p>Loading…</p> : shown.length === 0 ? <p className="muted">Our product list is being updated. Please send an enquiry.</p> : (
         <div className="range">
           {shown.map((p) => (
-            <div className="card" key={p.id}>
+            <div className="card pcard" key={p.id}>
+              {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" /> : <div className="noimg">No photo</div>}
               <h3>{p.name}</h3>
               <p className="muted">{p.category} · sold per {p.unit}</p>
             </div>

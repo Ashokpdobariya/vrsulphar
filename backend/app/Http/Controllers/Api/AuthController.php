@@ -39,7 +39,12 @@ class AuthController extends Controller
             return response()->json(['message' => 'Verify your email first.', 'needs_verification' => true], 403);
         }
 
-        // 2FA step: email a 6-digit code valid for 10 minutes
+        // Customers log in directly. Only admin / subadmin need the email code.
+        if (! $user->isStaff()) {
+            return response()->json(['token' => $user->createToken('web')->plainTextToken, 'user' => $user]);
+        }
+
+        // 2FA step (staff only): email a 6-digit code valid for 10 minutes
         $code = (string) random_int(100000, 999999);
         $user->forceFill(['two_factor_code' => hash('sha256', $code), 'two_factor_expires_at' => now()->addMinutes(10)])->save();
         Mail::raw("Your login code is $code. It expires in 10 minutes.", fn ($m) => $m->to($user->email)->subject('Your login code'));

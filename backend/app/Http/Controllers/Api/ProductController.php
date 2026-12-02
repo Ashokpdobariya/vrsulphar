@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
@@ -19,19 +20,23 @@ class ProductController extends Controller
             ->orderBy('name')->get();
 
         // Customers see price and availability only, never exact stock
-        return $staff ? $list : $list->map(fn ($p) => $p->only(['id', 'name', 'category', 'unit', 'price', 'gst_percent']) + ['in_stock' => $p->stock_qty > 0]);
+        return $staff ? $list : $list->map(fn ($p) => $p->only(['id', 'name', 'category', 'unit', 'price', 'gst_percent', 'image_url']) + ['in_stock' => $p->stock_qty > 0]);
     }
 
     // Public website: no login, no prices
     public function publicList()
     {
-        return Product::where('is_active', true)->orderBy('category')->orderBy('name')->get(['id', 'name', 'category', 'unit']);
+        return Product::where('is_active', true)->orderBy('category')->orderBy('name')->get(['id', 'name', 'category', 'unit', 'image'])->makeHidden('image');
     }
 
     public function store(Request $r)
     {
         $data = $r->validate($this->rules());
         $stock = $data['stock_qty'] ?? 0;
+        unset($data['image'], $data['remove_image']);
+        $data['image'] = $this->saveImage($r);
+        $data['stock_qty'] = $stock;
+        $data['min_stock'] = $data['min_stock'] ?? 0;
         $p = Product::create($data);
         if ($stock > 0) $p->movements()->create(['user_id' => $r->user()->id, 'type' => 'in', 'quantity' => $stock, 'note' => 'Opening stock']);
         return response()->json($p, 201);
@@ -41,12 +46,22 @@ class ProductController extends Controller
     {
         $data = $r->validate($this->rules($product->id));
         unset($data['stock_qty']); // stock changes only through /stock so history stays correct
+        unset($data['image'], $data['remove_image']);
+        $data['min_stock'] = $data['min_stock'] ?? 0;
+
+        if ($r->hasFile('image')) {
+            $data['image'] = $this->saveImage($r, $product->image);   // new photo replaces the old one
+        } elseif ($r->boolean('remove_image')) {
+            $this->deleteImage($product->image);
+            $data['image'] = null;
+        }
         $product->update($data);
         return $product;
     }
 
     public function destroy(Product $product)
     {
+        $this->deleteImage($product->image);
         $product->delete();
         return response()->noContent();
     }
@@ -68,9 +83,26 @@ class ProductController extends Controller
         return $product->movements()->with('user')->take(15)->get();
     }
 
+    private function saveImage(Request $r, ?string $old = null): ?string
+    {
+        if (! $r->hasFile('image')) return $old;
+        $file = $r->file('image');
+        $name = Str::random(24) . '.' . $file->extension();
+        $file->move(public_path('uploads/products'), $name);
+        $this->deleteImage($old);
+        return $name;
+    }
+
+    private function deleteImage(?string $name): void
+    {
+        if ($name) @unlink(public_path('uploads/products/' . $name));
+    }
+
     private function rules($id = null): array
     {
         return [
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_image' => 'nullable|boolean',
             'name' => 'required|string|max:150',
             'sku' => ['nullable', 'string', 'max:50', Rule::unique('products')->ignore($id)],
             'category' => 'required|in:Sulphur,Pesticide,Other',

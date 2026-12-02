@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import api, { errMsg } from '../api';
 import { useAuth } from '../auth.jsx';
 
@@ -14,14 +14,32 @@ export default function Products() {
   const [form, setForm] = useState(null);
   const [stock, setStock] = useState(null); // { product, type, quantity, note, history }
   const [err, setErr] = useState('');
+  const [file, setFile] = useState(null);       // newly chosen photo
+  const [removeImg, setRemoveImg] = useState(false);
+  const filePreview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
   const load = useCallback(() => { api.get('/products', { params: { q, category: cat } }).then((r) => setRows(r.data)); }, [q, cat]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
 
   const save = async (e) => {
     e.preventDefault(); setErr('');
-    try { form.id ? await api.put(`/products/${form.id}`, form) : await api.post('/products', form); setForm(null); load(); }
-    catch (x) { setErr(errMsg(x)); }
+    const fd = new FormData();   // FormData is needed because a photo file is sent
+    ['name', 'sku', 'category', 'hsn_code', 'unit', 'price', 'gst_percent', 'min_stock'].forEach((k) => fd.append(k, form[k] ?? ''));
+    if (!form.id) fd.append('stock_qty', form.stock_qty ?? '');
+    fd.append('is_active', form.is_active ? 1 : 0);
+    if (file) fd.append('image', file);
+    if (removeImg && !file) fd.append('remove_image', 1);
+    try {
+      if (form.id) { fd.append('_method', 'PUT'); await api.post(`/products/${form.id}`, fd); }
+      else await api.post('/products', fd);
+      setForm(null); setFile(null); load();
+    } catch (x) { setErr(errMsg(x)); }
+  };
+  const pick = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { setErr('The photo must be smaller than 2 MB.'); e.target.value = ''; return; }
+    setErr(''); setFile(f); setRemoveImg(false);
   };
   const remove = async (p) => { if (confirm(`Delete ${p.name}? Old orders keep their product name.`)) { await api.delete(`/products/${p.id}`); load(); } };
 
@@ -41,19 +59,20 @@ export default function Products() {
 
   return (
     <>
-      <div className="head"><h1>Products & stock</h1><button className="btn" onClick={() => { setForm(blank); setErr(''); }}>Add product</button></div>
+      <div className="head"><h1>Products & stock</h1><button className="btn" onClick={() => { setForm(blank); setFile(null); setRemoveImg(false); setErr(''); }}>Add product</button></div>
       <div className="row filters">
         <input placeholder="Search name or SKU" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option><option>Sulphur</option><option>Pesticide</option><option>Other</option></select>
       </div>
 
       <table className="table">
-        <thead><tr><th>Product</th><th>Category</th><th>Price (excl. GST)</th><th>GST</th><th>Stock</th><th>Status</th><th /></tr></thead>
+        <thead><tr><th>Photo</th><th>Product</th><th>Category</th><th>Price (excl. GST)</th><th>GST</th><th>Stock</th><th>Status</th><th /></tr></thead>
         <tbody>
           {rows.map((p) => {
             const low = Number(p.stock_qty) <= Number(p.min_stock);
             return (
               <tr key={p.id}>
+                <td data-label="Photo">{p.image_url ? <img className="thumb" src={p.image_url} alt={p.name} /> : <span className="thumb empty">No photo</span>}</td>
                 <td data-label="Product">{p.name}<br /><small>{p.sku} {p.hsn_code && `· HSN ${p.hsn_code}`}</small></td>
                 <td data-label="Category">{p.category}</td>
                 <td data-label="Price">₹{fmt(p.price)} / {p.unit}</td>
@@ -62,13 +81,13 @@ export default function Products() {
                 <td data-label="Status">{p.is_active ? 'Active' : 'Hidden'}</td>
                 <td className="actions">
                   <button className="btn sm" onClick={() => openStock(p)}>Stock</button>
-                  <button className="btn ghost sm" onClick={() => { setForm({ ...p, hsn_code: p.hsn_code || '', sku: p.sku || '' }); setErr(''); }}>Edit</button>
+                  <button className="btn ghost sm" onClick={() => { setForm({ ...p, hsn_code: p.hsn_code || '', sku: p.sku || '' }); setFile(null); setRemoveImg(false); setErr(''); }}>Edit</button>
                   {isAdmin && <button className="btn danger sm" onClick={() => remove(p)}>Delete</button>}
                 </td>
               </tr>
             );
           })}
-          {rows.length === 0 && <tr><td colSpan={7} className="muted">No products yet. Add your first product.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={8} className="muted">No products yet. Add your first product.</td></tr>}
         </tbody>
       </table>
 
@@ -88,6 +107,15 @@ export default function Products() {
               {!form.id && <label>Opening stock<input type="number" step="any" min="0" value={form.stock_qty} onChange={set('stock_qty')} /></label>}
               <label>Low-stock alert at<input type="number" step="any" min="0" value={form.min_stock} onChange={set('min_stock')} /></label>
             </div>
+            <label>Product photo (JPG, PNG or WebP, up to 2 MB)
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} />
+            </label>
+            {(filePreview || (!removeImg && form.image_url)) && (
+              <div className="photo-prev">
+                <img src={filePreview || form.image_url} alt="Preview" />
+                {!file && <button type="button" className="btn ghost sm" onClick={() => setRemoveImg(true)}>Remove photo</button>}
+              </div>
+            )}
             <label className="check"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Show to customers</label>
             <div className="row"><button className="btn">Save product</button><button type="button" className="btn ghost" onClick={() => setForm(null)}>Cancel</button></div>
           </form>

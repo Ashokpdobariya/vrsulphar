@@ -102,6 +102,7 @@ export default function Orders() {
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name} — {inr(p.price)}/{p.unit}{p.in_stock ? '' : ' (out of stock)'}</option>)}
               </select>
             </label>
+            {chosen?.image_url && <img className="order-img" src={chosen.image_url} alt={chosen.name} />}
             <label>Quantity{chosen && ` (${chosen.unit})`}<input type="number" step="any" min="0" required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></label>
             {chosen && estimate > 0 && <p className="note ok">Amount {inr(estimate)} + {Number(chosen.gst_percent)}% GST = {inr(estimate * (1 + chosen.gst_percent / 100))}</p>}
             {chosen && !chosen.in_stock && <p className="note bad">This product is out of stock. Your order will wait until new stock is ready.</p>}

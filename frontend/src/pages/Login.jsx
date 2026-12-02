@@ -18,7 +18,8 @@ export default function Login() {
     try {
       if (step === 'creds') {
         const { data } = await api.post('/login', f);
-        if (data.two_factor) { setStep('otp'); setMsg(data.message); }
+        if (data.token) { signIn(data.token, data.user); nav('/app'); }   // customers: no code needed
+        else if (data.two_factor) { setStep('otp'); setMsg(data.message); }  // admin / subadmin
       } else {
         const { data } = await api.post('/2fa/verify', { email: f.email, code });
         signIn(data.token, data.user); nav('/app');

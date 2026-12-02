@@ -21,7 +21,7 @@ Route::get('/email/verify/{id}/{hash}', function (Request $r, $id, $hash) {
     $user = User::findOrFail($id);
     abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
     if (! $user->hasVerifiedEmail()) $user->markEmailAsVerified();
-    return redirect(env('FRONTEND_URL', 'http://localhost:5173') . '/login?verified=1');
+    return redirect(config('company.frontend_url') . '/login?verified=1');
 })->middleware('signed')->name('verification.verify');
 
 // ---- Any logged-in user ----

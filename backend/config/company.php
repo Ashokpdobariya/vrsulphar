@@ -10,4 +10,5 @@ return [
     'phone' => env('COMPANY_PHONE', ''),
     'email' => env('COMPANY_EMAIL', ''),
     'bank' => env('COMPANY_BANK', 'Bank name, A/c no., IFSC'),
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 ];

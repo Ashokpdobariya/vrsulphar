@@ -1,10 +1,10 @@
 // Edit this file: everything on the public website reads from here.
 export const site = {
-  name: 'VR Sulphur & Pesticides',
+  name: 'VR Sulphur Pvt. Ltd.',
   tagline: 'Sulphur and pesticide manufacturer',
   phone: '+91 9825211856',
   email: 'vrsulphur@gmail.com',
-  address: 'Plot No. 1, GIDC, Ahmedabad, Gujarat 380001',
+  address: 'Survey No 247/1 paiki 3 and 4,Nr. Uma ind Estate,B/H Bhagyoday Hotel,Sanand – Viramgam road,village : Vasana-(Iyava),Ta : Sanand, Ahmedabad.',
   hours: 'Monday to Saturday, 9:00 am to 6:00 pm',
   about: [
     'We manufacture sulphur products and pesticides for farmers, dealers and distributors.',

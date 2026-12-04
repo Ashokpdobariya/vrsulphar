@@ -19,6 +19,9 @@ export default function Home() {
               <Link className="btn ghost light" to="/products">
                 See our products
               </Link>
+              <Link className="btn ghost light" to="/contact">
+                Send an enquiry
+              </Link>
             </div>
           </div>
           <div className="hero-card">

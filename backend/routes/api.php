@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\{AdminController, AuthController, CompanyController, EnquiryController, InvoiceController, OrderController, ProductController};
+use App\Http\Controllers\Api\{AdminController, AuthController, CompanyController, EnquiryController, GrindingBatchController,InvoiceController, OrderController, ProductController};
 use App\Http\Middleware\RoleMiddleware as Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -34,6 +34,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders/{order}/invoice', [InvoiceController::class, 'download']);
     Route::get('/products', [ProductController::class, 'index']);
+    
 
     // ---- Admin + Subadmin ----
     Route::middleware(Role::class . ':admin,subadmin')->group(function () {
@@ -46,6 +47,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/products/{product}', [ProductController::class, 'update']);
         Route::post('/products/{product}/stock', [ProductController::class, 'stock']);
         Route::get('/products/{product}/movements', [ProductController::class, 'movements']);
+        Route::get('/grinding', [GrindingBatchController::class, 'index']);
+        Route::post('/grinding', [GrindingBatchController::class, 'store']);
+        Route::put('/grinding/{batch}', [GrindingBatchController::class, 'update']);
     });
 
     // ---- Admin only: create / edit / delete users and subadmins ----
@@ -54,5 +58,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/admin/users/{user}', [AdminController::class, 'update']);
         Route::delete('/admin/users/{user}', [AdminController::class, 'destroy']);
         Route::delete('/products/{product}', [ProductController::class, 'destroy']);
+        Route::delete('/grinding/{batch}', [GrindingBatchController::class, 'destroy']);
     });
+    
+
 });

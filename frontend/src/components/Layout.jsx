@@ -14,6 +14,8 @@ export default function Layout() {
           ["/app/users", "Customers & staff"],
           ["/app/products", "Products & stock"],
           ["/app/grinding", "Grinding batches"],
+          ["/app/selling", "Selling"],
+          ["/app/analysis", "Analysis"],
           [("/app/enquiries", "Enquiries")],
         ]
       : [["/app/company", "Company details"]]),

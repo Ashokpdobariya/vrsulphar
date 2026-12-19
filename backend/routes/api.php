@@ -1,10 +1,11 @@
 <?php
 
-use App\Http\Controllers\Api\{AdminController, AuthController, CompanyController, EnquiryController, GrindingBatchController,InvoiceController, OrderController, ProductController};
+use App\Http\Controllers\Api\{AdminController, AuthController, CompanyController, EnquiryController, GrindingBatchController,InvoiceController, OrderController, ProductController,SaleController,AnalysisController};
 use App\Http\Middleware\RoleMiddleware as Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
 
 // ---- Public ----
 Route::post('/register', [AuthController::class, 'register']);
@@ -50,6 +51,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/grinding', [GrindingBatchController::class, 'index']);
         Route::post('/grinding', [GrindingBatchController::class, 'store']);
         Route::put('/grinding/{batch}', [GrindingBatchController::class, 'update']);
+        Route::get('/sales', [SaleController::class, 'index']);
+        Route::post('/sales', [SaleController::class, 'store']);
+        Route::put('/sales/{sale}', [SaleController::class, 'update']);
+        Route::get('/sales/batch-options', [SaleController::class, 'batchOptions']);
+        Route::get('/sales/customers', [SaleController::class, 'customers']);
+        Route::get('/sales/{sale}/pdf', [SaleController::class, 'pdf']);
+                Route::get('/analysis/failed-batches', [AnalysisController::class, 'failed']);
+        Route::get('/analysis/batches/{batch}', [AnalysisController::class, 'show']);
     });
 
     // ---- Admin only: create / edit / delete users and subadmins ----
@@ -59,6 +68,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/admin/users/{user}', [AdminController::class, 'destroy']);
         Route::delete('/products/{product}', [ProductController::class, 'destroy']);
         Route::delete('/grinding/{batch}', [GrindingBatchController::class, 'destroy']);
+        Route::delete('/sales/{sale}', [SaleController::class, 'destroy']);
     });
     
 

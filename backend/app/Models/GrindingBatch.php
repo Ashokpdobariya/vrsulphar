@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class GrindingBatch extends Model
 {
     protected $fillable = [
-        'batch_no', 'batch_date', 'grade', 'machine_no', 'operator', 'packing_type',
+        'batch_no', 'batch_date', 'grade', 'product_type','machine_no', 'operator', 'packing_type','started_at', 'ended_at',
         'raw_material_kg', 'heat_temp', 'moisture_percent', 'suspension_unit',
         'bags_filled', 'bag_weight_kg', 'output_kg',
         'lab_sulphur_percent', 'qc_status', 'fineness_value', 'fineness_unit', 'suspensibility_percent',

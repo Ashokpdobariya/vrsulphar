@@ -15,6 +15,8 @@ import Products from "./pages/Products.jsx";
 import Enquiries from "./pages/Enquiries.jsx";
 import Company from "./pages/Company.jsx";
 import Grinding from "./pages/Grinding.jsx";
+import Selling from "./pages/Selling.jsx";
+import Analysis from "./pages/Analysis.jsx";
 
 function Guard({ children, staff }) {
   const { user, loading, isStaff } = useAuth();
@@ -71,6 +73,22 @@ export default function App() {
           element={
             <Guard staff>
               <Grinding />
+            </Guard>
+          }
+        />
+        <Route
+          path="selling"
+          element={
+            <Guard staff>
+              <Selling />
+            </Guard>
+          }
+        />
+        <Route
+          path="analysis"
+          element={
+            <Guard staff>
+              <Analysis />
             </Guard>
           }
         />

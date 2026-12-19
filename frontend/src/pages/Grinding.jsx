@@ -11,9 +11,12 @@ const FIELDS = [
   "batch_no",
   "batch_date",
   "grade",
+  "product_type",
   "machine_no",
   "operator",
   "packing_type",
+  "started_at",
+  "ended_at",
   "raw_material_kg",
   "heat_temp",
   "moisture_percent",
@@ -58,6 +61,31 @@ const fmt = (v, d = 2) =>
     ? "—"
     : Number(v).toLocaleString("en-IN", { maximumFractionDigits: d });
 
+// start / end time helpers (values are plain "YYYY-MM-DD HH:MM:SS", no timezone)
+const toLocalInput = (v) => (v ? String(v).replace(" ", "T").slice(0, 16) : "");
+const nowLocal = () =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+const duration = (start, end) => {
+  if (!start || !end) return null;
+  const mins = Math.round((new Date(end) - new Date(start)) / 60000);
+  if (isNaN(mins) || mins < 0) return null;
+  return `${Math.floor(mins / 60)} h ${mins % 60} min`;
+};
+const timeSpan = (b) => {
+  const a = toLocalInput(b.started_at);
+  const z = toLocalInput(b.ended_at);
+  if (!a) return null;
+  const end = !z
+    ? "in progress"
+    : z.slice(0, 10) === a.slice(0, 10)
+      ? z.slice(11)
+      : `${z.slice(8, 10)}/${z.slice(5, 7)} ${z.slice(11)}`;
+  const d = duration(a, z);
+  return `${a.slice(11)} → ${end}${d ? ` (${d})` : ""}`;
+};
+
 // A batch has 5 steps = the 5 sections of the form. A step is "done" when all its fields are filled.
 const filled = (v) => v !== null && v !== undefined && v !== "";
 const STEPS = [
@@ -65,6 +93,8 @@ const STEPS = [
   [
     "Process",
     [
+      "started_at",
+      "ended_at",
       "raw_material_kg",
       "heat_temp",
       "moisture_percent",
@@ -185,6 +215,8 @@ export default function Grinding() {
     FIELDS.forEach((k) => {
       f[k] = b[k] ?? "";
     });
+    f.started_at = toLocalInput(b.started_at);
+    f.ended_at = toLocalInput(b.ended_at);
     open({
       ...f,
       id: b.id,
@@ -335,11 +367,20 @@ export default function Grinding() {
             <tr key={b.id}>
               <td data-label="Date">
                 {new Date(b.batch_date).toLocaleDateString("en-IN")}
+                {timeSpan(b) && (
+                  <>
+                    <br />
+                    <small>{timeSpan(b)}</small>
+                  </>
+                )}
               </td>
               <td data-label="Batch / grade">
                 <b>{b.batch_no}</b>
                 <br />
-                <small>{b.grade ? `Grade ${b.grade}%` : "No grade"}</small>
+                <small>
+                  {b.grade ? `Grade ${b.grade}%` : "No grade"}
+                  {b.product_type ? ` · ${b.product_type}` : ""}
+                </small>
                 {b.notes && (
                   <>
                     <br />
@@ -462,6 +503,22 @@ export default function Grinding() {
                 </select>
               </label>
               <label>
+                Product type (પ્રોડક્ટ પ્રકાર)
+                <select
+                  value={form.product_type}
+                  onChange={set("product_type")}
+                >
+                  <option value="">Select</option>
+                  <option value="WP">WP (Wettable Powder)</option>
+                  <option value="WDG">WDG (Water Dispersible Granule)</option>
+                  <option value="SC">SC (Suspension Concentrate)</option>
+                  <option value="DP">DP (Dust Powder)</option>
+                  <option value="Micronized">Micronized</option>
+                  <option value="Bentonite">Bentonite Sulphur</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label>
                 Packing type (પેકિંગ)
                 <input
                   placeholder="e.g. 25 kg bag"
@@ -481,6 +538,23 @@ export default function Grinding() {
 
             <h3 className="sec">2. Process (પ્રક્રિયા)</h3>
             <div className="grid2">
+              <label>
+                Batch start time (બેચ શરૂ થયાનો સમય)
+                <input
+                  type="datetime-local"
+                  value={form.started_at}
+                  onChange={set("started_at")}
+                />
+              </label>
+              <label>
+                Batch end time (બેચ પૂરો થયાનો સમય)
+                <input
+                  type="datetime-local"
+                  min={form.started_at || undefined}
+                  value={form.ended_at}
+                  onChange={set("ended_at")}
+                />
+              </label>
               {Num("raw_material_kg", "Raw material, kg (કાચો માલ)", {
                 required: true,
               })}
@@ -502,6 +576,27 @@ export default function Grinding() {
               {Num("bag_weight_kg", "Weight of one bag, kg (એક બેગનું વજન)")}
               {Num("output_kg", "Ready sulphur, kg (તૈયાર માલ / stock)")}
             </div>
+            <div className="row">
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => setForm({ ...form, started_at: nowLocal() })}
+              >
+                Start = now (હમણાં શરૂ)
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => setForm({ ...form, ended_at: nowLocal() })}
+              >
+                End = now (હમણાં પૂરો)
+              </button>
+            </div>
+            {duration(form.started_at, form.ended_at) && (
+              <p className="note ok">
+                Batch time (કુલ સમય): {duration(form.started_at, form.ended_at)}
+              </p>
+            )}
             {packed !== null && (
               <p className="note ok">Bags x weight = {fmt(packed)} kg packed</p>
             )}

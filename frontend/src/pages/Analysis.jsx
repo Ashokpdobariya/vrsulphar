@@ -80,6 +80,7 @@ export default function Analysis() {
   const [selId, setSelId] = useState(null);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
+  const [chartType, setChartType] = useState("line"); // "line" or "bar"
 
   useEffect(() => {
     api
@@ -180,6 +181,14 @@ export default function Analysis() {
           </div>
 
           <h2>Charts (ચાર્ટ)</h2>
+          <div className="row chips">
+            <button type="button" className={`chip ${chartType === "line" ? "on" : ""}`} onClick={() => setChartType("line")}>
+              Line chart (લાઇન ચાર્ટ)
+            </button>
+            <button type="button" className={`chip ${chartType === "bar" ? "on" : ""}`} onClick={() => setChartType("bar")}>
+              Bar chart (બાર ચાર્ટ)
+            </button>
+          </div>
           <div className="legend">
             <span><i style={{ background: "#1b6b3a" }} />Passed batch</span>
             <span><i style={{ background: "#b3261e" }} />This failed batch</span>
@@ -210,7 +219,7 @@ export default function Analysis() {
                         : `None of the passed batches has this value${m.key === "fineness_value" ? ` in ${m.unit}` : ""}.`}
                     </p>
                   ) : (
-                    <LineChart items={items} mean={m.mean} decimals={DEC[m.key]} name={NAMES[m.key]} />
+                    <LineChart items={items} mean={m.mean} decimals={DEC[m.key]} name={NAMES[m.key]} type={chartType} />
                   )}
                 </div>
               );
